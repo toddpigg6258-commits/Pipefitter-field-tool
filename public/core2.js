@@ -239,8 +239,8 @@ function offsetCalc() {
     result('offOut', [
       ['Offset', fmtFeet(o)],
       ['Travel', '<span class="big">' + fmtFeet(o / Math.sin(a)) + '</span>'],
-      ['Setback / Advance', fmtFeet(o / Math.tan(a))],
-      ['Field read', 'OFFSET is centerline change • TRAVEL is diagonal pipe • SETBACK / ADVANCE is straight run'],
+      ['Takeoff / Advance', fmtFeet(o / Math.tan(a))],
+      ['Field read', 'OFFSET is centerline change • TRAVEL is diagonal pipe • TAKEOFF / ADVANCE is straight run'],
     ]);
   } catch (e) {
     $('offOut').textContent = e.message;

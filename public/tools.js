@@ -145,14 +145,14 @@ function toolAnyOffsetCalc() {
     if (!(angle > 0 && angle < 90)) throw Error('Enter an angle above 0° and below 90°');
     const radians = angle * Math.PI / 180;
     const travelMultiplier = 1 / Math.sin(radians);
-    const setbackMultiplier = 1 / Math.tan(radians);
+    const takeoffMultiplier = 1 / Math.tan(radians);
     result('toolAnyOffsetOut', [
       ['Offset', fmtFeet(offset)],
       ['Angle', angle.toFixed(3) + '°'],
       ['Travel', '<span class="big">' + fmtFeet(offset * travelMultiplier) + '</span>'],
-      ['Setback / advance', '<span class="big">' + fmtFeet(offset * setbackMultiplier) + '</span>'],
+      ['Takeoff / advance', '<span class="big">' + fmtFeet(offset * takeoffMultiplier) + '</span>'],
       ['Travel multiplier', travelMultiplier.toFixed(4)],
-      ['Setback multiplier', setbackMultiplier.toFixed(4)],
+      ['Takeoff multiplier', takeoffMultiplier.toFixed(4)],
     ]);
   } catch (error) {
     $('toolAnyOffsetOut').innerHTML = error.message;

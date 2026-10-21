@@ -6,7 +6,7 @@ function tubeBendCalc() {
   const rad = a * Math.PI / 180;
   const ba = r * rad;
   const sb = r * Math.tan(rad / 2);
-  tubeOut('tubeBendResult', `<b>Bend allowance / centerline arc:</b> ${ba.toFixed(3)} in • <b>tangent setback:</b> ${sb.toFixed(3)} in from the theoretical intersection on each leg.<br><span class="muted">Use these as centerline geometry. Transfer to the actual bender's start/arrow convention before bending.</span>`);
+  tubeOut('tubeBendResult', `<b>Bend allowance / centerline arc:</b> ${ba.toFixed(3)} in • <b>tangent takeoff:</b> ${sb.toFixed(3)} in from the theoretical intersection on each leg.<br><span class="muted">Use these as centerline geometry. Transfer to the actual bender's start/arrow convention before bending.</span>`);
 }
 function tubeOffsetCalc() {
   const o = tubeNum('tubeOffset'), a = tubeNum('tubeOffsetAngle');
@@ -25,9 +25,9 @@ function tubeSagCalc() {
   const r = tubeNum('tubeSagRadius'), a = tubeNum('tubeSagAngle');
   if (!(r > 0) || !(a > 0) || !(a < 180)) { tubeOut('tubeSagResult', 'Enter a positive bender CLR and a bend angle between 0° and 180°.'); return; }
   const rad = a * Math.PI / 180;
-  const setback = r * Math.tan(rad / 2);
+  const takeoff = r * Math.tan(rad / 2);
   const advance = r * rad;
-  const gain = 2 * setback - advance;
-  tubeOut('tubeSagResult', `<b>Setback:</b> ${setback.toFixed(3)} in • <b>Advance:</b> ${advance.toFixed(3)} in • <b>Gain:</b> ${gain.toFixed(3)} in.<br><span class="muted">S = R × tan(θ/2) • A = R × θ(rad) • G = 2S − A. Use the actual bender CLR.</span>`);
+  const gain = 2 * takeoff - advance;
+  tubeOut('tubeSagResult', `<b>Takeoff:</b> ${takeoff.toFixed(3)} in • <b>Advance:</b> ${advance.toFixed(3)} in • <b>Gain:</b> ${gain.toFixed(3)} in.<br><span class="muted">S = R × tan(θ/2) • A = R × θ(rad) • G = 2S − A. Use the actual bender CLR.</span>`);
 }
 function tubeInit() { tubeBendCalc(); tubeOffsetCalc(); tubeRollCalc(); tubeSagCalc(); }
