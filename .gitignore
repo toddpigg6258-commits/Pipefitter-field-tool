@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-mobile/
+output/
+tmp/
+.DS_Store
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+.env
+.env.*
+!.env.example
+android/local.properties
+build/
+ios/simulator-app.zip

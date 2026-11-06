@@ -1,0 +1,50 @@
+name: Mobile build checks
+on:
+  push:
+    branches: [mobile-store-prep]
+  pull_request:
+    paths: ['src/native.ts', 'scripts/prepare-mobile.mjs', 'capacitor.config.ts', 'vite.mobile.config.ts', 'android/**', 'ios/**', 'tests/mobile-*.mjs', 'package*.json', '.github/workflows/mobile-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npm run build && npm run mobile:sync && npm run test:mobile && npx tsc --noEmit
+      - run: bash ./gradlew assembleDebug bundleRelease --no-daemon
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-test-apk-and-unsigned-aab
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run mobile:sync
+      - name: Select Xcode 26 or later
+        run: |
+          XCODE_APP=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -1)
+          test -n "$XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+      - name: Build unsigned iOS simulator app
+        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build
+      - name: Package simulator app
+        run: ditto -c -k --sequesterRsrc --keepParent ios/DerivedData/Build/Products/Debug-iphonesimulator/App.app ios/simulator-app.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-app-not-for-App-Store
+          path: ios/simulator-app.zip

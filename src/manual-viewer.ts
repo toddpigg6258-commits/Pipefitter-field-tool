@@ -45,7 +45,7 @@ async function renderPage(requested: number) {
   canvas.height = Math.floor(viewport.height * pixelRatio);
   canvas.style.width = Math.floor(viewport.width) + 'px';
   canvas.style.height = Math.floor(viewport.height) + 'px';
-  await page.render({ canvasContext: context, viewport, transform: pixelRatio === 1 ? undefined : [pixelRatio, 0, 0, pixelRatio, 0, 0] }).promise;
+  await page.render({ canvasContext: context!, viewport, transform: pixelRatio === 1 ? undefined : [pixelRatio, 0, 0, pixelRatio, 0, 0] }).promise;
   if (token === renderToken) status.textContent = 'Audel Pipefitter Manual • page ' + pageNumber;
 }
 

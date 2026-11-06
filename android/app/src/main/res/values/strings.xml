@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Pipefitter Field Tool</string>
+    <string name="title_activity_main">Pipefitter Field Tool</string>
+    <string name="package_name">com.msnventures.pipefitterfieldtool</string>
+    <string name="custom_url_scheme">com.msnventures.pipefitterfieldtool</string>
+</resources>
