@@ -31,6 +31,56 @@ workflows:
             build/ios/Pipefitter-simulator.zip
     artifacts:
       - build/ios/*.zip
-# This first workflow verifies compilation. Its simulator artifact cannot be
-# installed on an iPhone or submitted to Apple. Add a signed TestFlight workflow
-# after the owner connects Apple signing credentials in Codemagic team settings.
+
+  ios-testflight:
+    name: iOS TestFlight upload
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: MSN Codemagic
+    environment:
+      node: 22
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.msnventures.pipefitterfieldtool
+    scripts:
+      - name: Install app dependencies
+        script: npm ci
+      - name: Bundle current app and sync native projects
+        script: npm run mobile:sync
+      - name: Verify calculator and native integrations
+        script: |
+          set -e
+          npm run test:mobile
+          node --test tests/calculator-backspace.test.cjs
+          npx tsc --noEmit
+      - name: Set unique Codemagic build number
+        script: |
+          set -e
+          python3 - <<'PYTHON'
+          import os, re
+          from pathlib import Path
+          build = int(os.environ['BUILD_NUMBER']) + 1
+          project = Path('ios/App/App.xcodeproj/project.pbxproj')
+          source = project.read_text()
+          source, count = re.subn(r'CURRENT_PROJECT_VERSION = [^;]+;', f'CURRENT_PROJECT_VERSION = {build};', source)
+          assert count == 2, f'Expected two build configurations, found {count}'
+          project.write_text(source)
+          print(f'Build number: {build}')
+          PYTHON
+      - name: Apply App Store provisioning profile
+        script: xcode-project use-profiles
+      - name: Build signed iPhone app
+        script: |
+          xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Upload for internal testing; configure testers in App Store Connect.
+        # Beta review and public App Store review are separate later steps.
+        submit_to_testflight: false
+        submit_to_app_store: false
