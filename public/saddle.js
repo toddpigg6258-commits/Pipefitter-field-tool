@@ -215,6 +215,52 @@ function saddleBuildStraightPoints(
   return raw;
 }
 
+// Direct cylinder-to-cylinder intersection for a centered angled branch.
+// theta=0 follows the same 90-degree ordinate indexing as the centered saddle.
+// The branch axis meets the header axis at angleDeg; cut depth is measured
+// along the branch from a square reference at the longest intersection.
+function saddleBuildAngledIntersectionPoints(
+  runRadius,
+  branchRadius,
+  angle,
+  divisions,
+  circumference,
+  allowance
+) {
+  const sinAngle = Math.sin(angle);
+  const cosAngle = Math.cos(angle);
+  const hits = [];
+
+  for (let index = 0; index < divisions; index++) {
+    const theta = 2 * Math.PI * index / divisions;
+    const lateral = branchRadius * Math.cos(theta);
+    const alongPlane = branchRadius * Math.sin(theta);
+    const shellSquared = runRadius * runRadius - lateral * lateral;
+    if (shellSquared < -1e-8) {
+      throw Error('The branch does not intersect the run at every ordinate.');
+    }
+    // Header surface: y² + z² = R²; branch surface swept along its
+    // inclined centerline gives z = t sin(angle) + alongPlane cos(angle).
+    const hit = (
+      Math.sqrt(Math.max(0, shellSquared)) - alongPlane * cosAngle
+    ) / sinAngle;
+    hits.push({
+      index,
+      ordinateLabel: saddleOrdinateLabel(index, divisions),
+      degrees: 360 * index / divisions,
+      wrap: circumference * index / divisions,
+      hit,
+    });
+  }
+
+  const longestHit = Math.max(...hits.map(point => point.hit));
+  return hits.map(point => ({
+    ...point,
+    base90: longestHit - point.hit,
+    cut: longestHit - point.hit + allowance,
+  }));
+}
+
 function saddleBuildElbowBackPoints(
   elbowClr,
   runRadius,
@@ -357,31 +403,42 @@ function saddleCalc() {
     }
     const csc = 1 / sinAngle;
 
-    const raw = elbowBack
-      ? saddleBuildElbowBackPoints(
-          elbowInfo.clr,
+    const raw = type === 'CENTERED_ANY'
+      ? saddleBuildAngledIntersectionPoints(
           runRadius,
           branchRadius,
+          angle,
           divisions,
           circumference,
-          csc,
           allowance
         )
-      : saddleBuildStraightPoints(
-          runRadius,
-          branchRadius,
-          eccentricity,
-          divisions,
-          circumference,
-          csc,
-          allowance
-        );
+      : elbowBack
+        ? saddleBuildElbowBackPoints(
+            elbowInfo.clr,
+            runRadius,
+            branchRadius,
+            divisions,
+            circumference,
+            csc,
+            allowance
+          )
+        : saddleBuildStraightPoints(
+            runRadius,
+            branchRadius,
+            eccentricity,
+            divisions,
+            circumference,
+            csc,
+            allowance
+          );
 
     const maxCut = Math.max(...raw.map(point => point.cut));
     const sequence = saddleSequenceText(divisions);
     const complement = 90 - angleDeg;
     const referenceLabel =
-      angleDeg === 90
+      type === 'CENTERED_ANY'
+        ? 'SQUARE REFERENCE • LONGEST BRANCH INTERCEPT'
+        : angleDeg === 90
         ? elbowBack
           ? 'SQUARE WRAP LINE • LONGEST BACK-OF-ELBOW INTERCEPT'
           : 'WRAPAROUND / SQUARE REFERENCE LINE'
@@ -389,7 +446,9 @@ function saddleCalc() {
     const markHeader = $('sadMarkHeader');
     if (markHeader) {
       markHeader.textContent =
-        angleDeg === 90
+        type === 'CENTERED_ANY'
+          ? 'MEASURE BACK FROM SQUARE REFERENCE'
+          : angleDeg === 90
           ? 'MEASURE BACK FROM WRAP LINE'
           : 'MEASURE FROM MITER LINE';
     }
@@ -400,7 +459,7 @@ function saddleCalc() {
       ['Ordinate spacing around branch', fmtIn(spacing)],
       ['Ordinate numbering', '<b>' + sequence + '</b>'],
       ['Reference line', referenceLabel],
-      ['Cosecant multiplier', csc.toFixed(5)],
+      ...(type === 'CENTERED_ANY' ? [] : [['Cosecant multiplier', csc.toFixed(5)]]),
       [
         'Largest ordinate',
         '<span class="big">' + fmtIn(maxCut) + '</span>',
@@ -426,7 +485,9 @@ function saddleCalc() {
     } else {
       rows.push([
         'Formula',
-        '90° base ordinate = zmax − √(R² − (e + r cosθ)²); final ordinate = base × csc(branch angle) + allowance',
+        type === 'CENTERED_ANY'
+          ? 'h(θ) = [√(R² − (r cosθ)²) − r sinθ cosα] / sinα; ordinate = max(h) − h(θ) + allowance (R = header radius, r = branch radius, α = centerline angle).'
+          : '90° base ordinate = zmax − √(R² − (e + r cosθ)²); final ordinate = base × csc(branch angle) + allowance',
       ]);
     }
 
@@ -445,7 +506,11 @@ function saddleCalc() {
             '°</b>, and measure the numbered ordinates from that line.';
     } else {
       $('orientNote').innerHTML =
-        angleDeg === 90
+        type === 'CENTERED_ANY'
+          ? '<b>Angled branch-to-header intersection:</b> the profile comes from the direct cylinder intersection at ' +
+            angleDeg.toFixed(3) +
+            '°. Mark the numbered ordinates around the branch and measure back from a <b>square reference at the longest intercept</b>. This is not a 90° saddle stretched by cosecant.'
+          : angleDeg === 90
           ? '<b>90° saddle:</b> use a square wraparound reference line. Mark the branch ' +
             sequence +
             ' and measure each listed ordinate back from that line.'
