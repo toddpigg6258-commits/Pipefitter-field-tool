@@ -14,6 +14,7 @@ workflows:
       - name: Verify calculator and native integrations
         script: |
           npm run test:mobile
+          node --test tests/saddle-intersection.test.mjs
           node --test tests/calculator-backspace.test.cjs
           npx tsc --noEmit
       - name: Compile iOS simulator app
@@ -53,6 +54,7 @@ workflows:
         script: |
           set -e
           npm run test:mobile
+          node --test tests/saddle-intersection.test.mjs
           node --test tests/calculator-backspace.test.cjs
           npx tsc --noEmit
       - name: Set unique Codemagic build number
